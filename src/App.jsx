@@ -1,5 +1,6 @@
-
 import { useState } from 'react';
+import { addDoc, collection } from 'firebase/firestore';
+import { db } from './firebase';
 import './App.css';
 
 function App() {
@@ -7,6 +8,11 @@ function App() {
 
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
+
+  const [subject, setSubject] = useState('');
+  const [content, setContent] = useState('');
+  const [date, setDate] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const months = [
     'January', 'February', 'March', 'April',
@@ -47,6 +53,36 @@ function App() {
       setMonth(0);
     } else {
       setMonth(month + 1);
+    }
+  }
+
+  async function addStudyPlan() {
+    if (!subject.trim() || !content.trim() || !date) {
+      alert('모든 항목을 입력해 주세요!');
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      await addDoc(collection(db, 'studies'), {
+        subject: subject.trim(),
+        content: content.trim(),
+        date: date,
+        completed: false
+      });
+
+      alert('학습 계획이 저장되었습니다!');
+
+      setSubject('');
+      setContent('');
+      setDate('');
+
+    } catch (error) {
+      console.error(error);
+      alert('학습 계획 저장에 실패했습니다.');
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -143,10 +179,34 @@ function App() {
         <h2>Add Study Plan</h2>
 
         <div className="input-group">
-          <input type="text" placeholder="과목명" />
-          <input type="text" placeholder="학습 내용" />
-          <input type="date" />
-          <button>+ 추가</button>
+
+          <input
+            type="text"
+            placeholder="과목명"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+          />
+
+          <input
+            type="text"
+            placeholder="학습 내용"
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+          />
+
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+
+          <button
+            onClick={addStudyPlan}
+            disabled={saving}
+          >
+            {saving ? '저장 중...' : '+ 추가'}
+          </button>
+
         </div>
 
       </section>
