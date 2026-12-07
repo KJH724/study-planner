@@ -1,122 +1,171 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+
+import { useState } from 'react';
+import './App.css';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const today = new Date();
+
+  const [year, setYear] = useState(today.getFullYear());
+  const [month, setMonth] = useState(today.getMonth());
+
+  const months = [
+    'January', 'February', 'March', 'April',
+    'May', 'June', 'July', 'August',
+    'September', 'October', 'November', 'December'
+  ];
+
+  const weekdays = [
+    'Sunday', 'Monday', 'Tuesday', 'Wednesday',
+    'Thursday', 'Friday', 'Saturday'
+  ];
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const lastDate = new Date(year, month + 1, 0).getDate();
+
+  const days = [];
+
+  for (let i = 0; i < firstDay; i++) {
+    days.push(null);
+  }
+
+  for (let i = 1; i <= lastDate; i++) {
+    days.push(i);
+  }
+
+  function prevMonth() {
+    if (month === 0) {
+      setYear(year - 1);
+      setMonth(11);
+    } else {
+      setMonth(month - 1);
+    }
+  }
+
+  function nextMonth() {
+    if (month === 11) {
+      setYear(year + 1);
+      setMonth(0);
+    } else {
+      setMonth(month + 1);
+    }
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
+    <div className="container">
+
+      <div className="top-menu">
+        <button>로그인</button>
+      </div>
+
+      <header className="header">
+        <h1>My Study Planner</h1>
+        <p>하루하루 쌓아가는 나의 공부 기록</p>
+      </header>
+
+      <section className="today">
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+          <h2>
+            {months[today.getMonth()]} {today.getDate()}
+          </h2>
+          <p>{weekdays[today.getDay()]}</p>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+
+        <svg
+          className="notebook"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
         >
-          Count is {count}
-        </button>
+          <path d="M12 7C9 4 5 4 2 5V20C6 18 9 19 12 21C15 19 18 18 22 20V5C19 4 15 4 12 7Z" />
+          <path d="M12 7V21" />
+          <path d="M5 9L9 10M5 13L9 14" />
+          <path d="M15 10L19 9M15 14L19 13" />
+        </svg>
+
       </section>
 
-      <div className="ticks"></div>
+      <div className="dashboard">
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+        <section className="calendar">
+
+          <div className="calendar-header">
+            <button onClick={prevMonth}>❮</button>
+            <h3>{months[month]} {year}</h3>
+            <button onClick={nextMonth}>❯</button>
+          </div>
+
+          <div className="calendar-grid">
+
+            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(
+              (day, index) => (
+                <div className="weekday" key={index}>
+                  {day}
+                </div>
+              )
+            )}
+
+            {days.map((day, index) => (
+              <div
+                key={index}
+                className={
+                  day === today.getDate() &&
+                  month === today.getMonth() &&
+                  year === today.getFullYear()
+                    ? 'calendar-day current-day'
+                    : 'calendar-day'
+                }
+              >
+                {day}
+              </div>
+            ))}
+
+          </div>
+        </section>
+
+        <section className="progress">
+          <h3>학습 달성률</h3>
+
+          <div className="progress-circle">
+            <span>0%</span>
+          </div>
+
+          <p>전체 0개 · 완료 0개</p>
+        </section>
+
+      </div>
+
+      <section className="study-plan">
+
+        <h2>Add Study Plan</h2>
+
+        <div className="input-group">
+          <input type="text" placeholder="과목명" />
+          <input type="text" placeholder="학습 내용" />
+          <input type="date" />
+          <button>+ 추가</button>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
+
       </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <section className="study-list">
+
+        <h2>Today's To-do</h2>
+
+        <hr />
+
+        <div className="empty-list">
+          <p>등록된 학습 계획이 없습니다.</p>
+          <small>오늘의 학습 계획을 추가해 보세요!</small>
+        </div>
+
+      </section>
+
+    </div>
+  );
 }
 
-export default App
+export default App;
