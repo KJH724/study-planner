@@ -1,5 +1,11 @@
 import { useState, useEffect } from 'react';
-import { addDoc, collection, onSnapshot } from 'firebase/firestore';
+import {
+  addDoc,
+  collection,
+  onSnapshot,
+  deleteDoc,
+  doc
+} from 'firebase/firestore';
 import { db } from './firebase';
 import './App.css';
 
@@ -112,6 +118,24 @@ function App() {
     }
   }
 
+  async function deleteStudyPlan(id) {
+    const result = window.confirm(
+      '학습 계획을 삭제하시겠습니까?'
+    );
+
+    if (!result) {
+      return;
+    }
+
+    try {
+      await deleteDoc(doc(db, 'studies', id));
+      alert('학습 계획이 삭제되었습니다!');
+    } catch (error) {
+      console.error(error);
+      alert('학습 계획 삭제에 실패했습니다.');
+    }
+  }
+
   return (
     <div className="container">
 
@@ -147,6 +171,7 @@ function App() {
           <path d="M5 9L9 10M5 13L9 14" />
           <path d="M15 10L19 9M15 14L19 13" />
         </svg>
+
       </section>
 
       <div className="dashboard">
@@ -258,11 +283,20 @@ function App() {
         ) : (
           studies.map((study) => (
             <div className="study-item" key={study.id}>
+
               <div className="study-info">
                 <h3>{study.subject}</h3>
                 <p>{study.content}</p>
                 <small>{study.date}</small>
               </div>
+
+              <button
+                className="delete-btn"
+                onClick={() => deleteStudyPlan(study.id)}
+              >
+                삭제
+              </button>
+
             </div>
           ))
         )}

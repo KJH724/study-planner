@@ -245,3 +245,17 @@ hr {
   color: #829baa;
   font-size: 13px;
 }
+.study-item .delete-btn {
+  background-color: #fbe6e6;
+  color: #b86d6d;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.study-item .delete-btn:hover {
+  background-color: #f5cece;
+}
