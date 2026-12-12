@@ -24,6 +24,16 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
+  const totalCount = studies.length;
+
+  const completedCount = studies.filter(
+    (study) => study.completed === true
+  ).length;
+
+  const progressRate = totalCount === 0
+    ? 0
+    : Math.round((completedCount / totalCount) * 100);
+
   useEffect(() => {
     const unsubscribe = onSnapshot(
       collection(db, 'studies'),
@@ -224,13 +234,31 @@ function App() {
         </section>
 
         <section className="progress">
+
           <h3>학습 달성률</h3>
 
-          <div className="progress-circle">
-            <span>0%</span>
+          <div
+            className="progress-circle"
+            style={{
+              background: `conic-gradient(
+                #8cbfda ${progressRate}%,
+                #e5f1f8 ${progressRate}%
+              )`
+            }}
+          >
+            <span>
+              {loading || loadError ? '-' : `${progressRate}%`}
+            </span>
           </div>
 
-          <p>전체 0개 · 완료 0개</p>
+          <p>
+            {loading
+              ? '불러오는 중...'
+              : loadError
+                ? '조회 실패'
+                : `전체 ${totalCount}개 · 완료 ${completedCount}개`}
+          </p>
+
         </section>
 
       </div>
