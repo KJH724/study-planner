@@ -313,3 +313,63 @@ hr {
   color: #3c5c70;
   box-sizing: border-box;
 }
+.calendar-grid .calendar-day {
+  position: relative;
+  cursor: pointer;
+  min-height: 48px;
+  padding: 8px 0 13px;
+  border: none;
+  border-radius: 12px;
+  background-color: transparent;
+  color: #3c5c70;
+  font-size: 16px;
+  transition: background-color 0.2s;
+}
+
+.calendar-grid .calendar-day:hover {
+  background-color: #e5f2fa;
+}
+
+.calendar-grid .calendar-day.current-day {
+  background-color: #edf6fb;
+  font-weight: bold;
+}
+
+.calendar-grid .calendar-day.selected-day {
+  background-color: #c5e5f6;
+  color: #315b75;
+  font-weight: bold;
+}
+
+.study-dot {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 6px;
+  height: 6px;
+  background-color: #79afd0;
+  border-radius: 50%;
+}
+
+.progress .selected-date {
+  color: #829baa;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.study-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.study-list-header span {
+  background-color: #e5f2fa;
+  color: #527c9c;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+}

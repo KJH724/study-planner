@@ -13,20 +13,35 @@ import './App.css';
 function App() {
   const today = new Date();
 
+  function formatDate(y, m, d) {
+    return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+
+  const todayDate = formatDate(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate()
+  );
+
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
+  const [selectedDate, setSelectedDate] = useState(todayDate);
 
   const [subject, setSubject] = useState('');
   const [content, setContent] = useState('');
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(todayDate);
   const [saving, setSaving] = useState(false);
   const [studies, setStudies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
-  const totalCount = studies.length;
+  const selectedStudies = studies.filter(
+    (study) => study.date === selectedDate
+  );
 
-  const completedCount = studies.filter(
+  const totalCount = selectedStudies.length;
+
+  const completedCount = selectedStudies.filter(
     (study) => study.completed === true
   ).length;
 
@@ -99,6 +114,17 @@ function App() {
     }
   }
 
+  function selectDay(day) {
+    if (day === null) {
+      return;
+    }
+
+    const newDate = formatDate(year, month, day);
+
+    setSelectedDate(newDate);
+    setDate(newDate);
+  }
+
   async function addStudyPlan() {
     if (!subject.trim() || !content.trim() || !date) {
       alert('모든 항목을 입력해 주세요!');
@@ -115,11 +141,16 @@ function App() {
         completed: false
       });
 
-      alert('학습 계획이 저장되었습니다!');
+      const [newYear, newMonth] = date.split('-').map(Number);
+
+      setYear(newYear);
+      setMonth(newMonth - 1);
+      setSelectedDate(date);
 
       setSubject('');
       setContent('');
-      setDate('');
+
+      alert('학습 계획이 저장되었습니다!');
 
     } catch (error) {
       console.error(error);
@@ -215,20 +246,36 @@ function App() {
               )
             )}
 
-            {days.map((day, index) => (
-              <div
-                key={index}
-                className={
-                  day === today.getDate() &&
-                  month === today.getMonth() &&
-                  year === today.getFullYear()
-                    ? 'calendar-day current-day'
-                    : 'calendar-day'
-                }
-              >
-                {day}
-              </div>
-            ))}
+            {days.map((day, index) => {
+              if (day === null) {
+                return <div key={index}></div>;
+              }
+
+              const dayDate = formatDate(year, month, day);
+
+              const hasStudy = studies.some(
+                (study) => study.date === dayDate
+              );
+
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  aria-pressed={dayDate === selectedDate}
+                  className={`calendar-day
+                    ${dayDate === todayDate ? 'current-day' : ''}
+                    ${dayDate === selectedDate ? 'selected-day' : ''}
+                  `}
+                  onClick={() => selectDay(day)}
+                >
+                  {day}
+
+                  {hasStudy && (
+                    <span className="study-dot"></span>
+                  )}
+                </button>
+              );
+            })}
 
           </div>
         </section>
@@ -236,6 +283,10 @@ function App() {
         <section className="progress">
 
           <h3>학습 달성률</h3>
+
+          <p className="selected-date">
+            {selectedDate}
+          </p>
 
           <div
             className="progress-circle"
@@ -302,7 +353,15 @@ function App() {
 
       <section className="study-list">
 
-        <h2>Today's To-do</h2>
+        <div className="study-list-header">
+          <h2>
+            {selectedDate === todayDate
+              ? "Today's To-do"
+              : "Study Plan"}
+          </h2>
+
+          <span>{selectedDate}</span>
+        </div>
 
         <hr />
 
@@ -314,13 +373,13 @@ function App() {
           <div className="empty-list">
             <p>학습 계획을 불러오지 못했습니다.</p>
           </div>
-        ) : studies.length === 0 ? (
+        ) : selectedStudies.length === 0 ? (
           <div className="empty-list">
             <p>등록된 학습 계획이 없습니다.</p>
-            <small>오늘의 학습 계획을 추가해 보세요!</small>
+            <small>선택한 날짜의 학습 계획을 추가해 보세요!</small>
           </div>
         ) : (
-          studies.map((study) => (
+          selectedStudies.map((study) => (
             <div
               className={`study-item ${study.completed ? 'completed' : ''}`}
               key={study.id}
