@@ -4,6 +4,7 @@ import {
   collection,
   onSnapshot,
   deleteDoc,
+  updateDoc,
   doc
 } from 'firebase/firestore';
 import { db } from './firebase';
@@ -136,6 +137,17 @@ function App() {
     }
   }
 
+  async function toggleCompleted(id, completed) {
+    try {
+      await updateDoc(doc(db, 'studies', id), {
+        completed: !completed
+      });
+    } catch (error) {
+      console.error(error);
+      alert('완료 상태 변경에 실패했습니다.');
+    }
+  }
+
   return (
     <div className="container">
 
@@ -171,7 +183,6 @@ function App() {
           <path d="M5 9L9 10M5 13L9 14" />
           <path d="M15 10L19 9M15 14L19 13" />
         </svg>
-
       </section>
 
       <div className="dashboard">
@@ -282,7 +293,20 @@ function App() {
           </div>
         ) : (
           studies.map((study) => (
-            <div className="study-item" key={study.id}>
+            <div
+              className={`study-item ${study.completed ? 'completed' : ''}`}
+              key={study.id}
+            >
+
+              <input
+                type="checkbox"
+                className="complete-check"
+                aria-label={`${study.subject} 학습 완료`}
+                checked={Boolean(study.completed)}
+                onChange={() =>
+                  toggleCompleted(study.id, study.completed)
+                }
+              />
 
               <div className="study-info">
                 <h3>{study.subject}</h3>

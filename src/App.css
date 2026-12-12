@@ -259,3 +259,31 @@ hr {
 .study-item .delete-btn:hover {
   background-color: #f5cece;
 }
+
+.study-item {
+  gap: 18px;
+}
+
+.study-item .study-info {
+  flex: 1;
+}
+
+.study-item .complete-check {
+  width: 22px;
+  height: 22px;
+  accent-color: #83b9d8;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.study-item.completed {
+  background-color: #e5eef3;
+}
+
+.study-item.completed h3,
+.study-item.completed p {
+  text-decoration: line-through;
+  color: #91a5b2;
+}
