@@ -14,7 +14,14 @@ import {
   doc
 } from 'firebase/firestore';
 import { db, auth, provider } from './firebase';
+import {
+  StudyCreator,
+  MemoCreator
+} from './patterns/RecordCreator';
 import './App.css';
+
+const studyCreator = new StudyCreator();
+const memoCreator = new MemoCreator();
 
 function App() {
   const today = new Date();
@@ -262,14 +269,15 @@ function Planner({ user, today, todayDate }) {
     setSaving(true);
 
     try {
+      const study = studyCreator.createRecord({
+        subject: subject,
+        content: content,
+        date: date
+      });
+
       await addDoc(
         collection(db, 'users', user.uid, 'studies'),
-        {
-          subject: subject.trim(),
-          content: content.trim(),
-          date: date,
-          completed: false
-        }
+        study
       );
 
       const [newYear, newMonth] = date.split('-').map(Number);
@@ -334,12 +342,14 @@ function Planner({ user, today, todayDate }) {
     setMemoSaving(true);
 
     try {
+      const memoData = memoCreator.createRecord({
+        date: selectedDate,
+        content: memo
+      });
+
       await setDoc(
         doc(db, 'users', user.uid, 'memos', selectedDate),
-        {
-          date: selectedDate,
-          content: memo
-        }
+        memoData
       );
 
       alert('메모가 저장되었습니다!');
