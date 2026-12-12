@@ -5,6 +5,7 @@ import {
   onSnapshot,
   deleteDoc,
   updateDoc,
+  setDoc,
   doc
 } from 'firebase/firestore';
 import { db } from './firebase';
@@ -34,6 +35,11 @@ function App() {
   const [studies, setStudies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+
+  const [memo, setMemo] = useState('');
+  const [memoSaving, setMemoSaving] = useState(false);
+  const [memoLoading, setMemoLoading] = useState(true);
+  const [memoError, setMemoError] = useState(false);
 
   const selectedStudies = studies.filter(
     (study) => study.date === selectedDate
@@ -71,6 +77,32 @@ function App() {
 
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    setMemoLoading(true);
+    setMemoError(false);
+    setMemo('');
+
+    const unsubscribe = onSnapshot(
+      doc(db, 'memos', selectedDate),
+      (snapshot) => {
+        if (snapshot.exists()) {
+          setMemo(snapshot.data().content || '');
+        } else {
+          setMemo('');
+        }
+
+        setMemoLoading(false);
+      },
+      (error) => {
+        console.error(error);
+        setMemoLoading(false);
+        setMemoError(true);
+      }
+    );
+
+    return unsubscribe;
+  }, [selectedDate]);
 
   const months = [
     'January', 'February', 'March', 'April',
@@ -115,7 +147,7 @@ function App() {
   }
 
   function selectDay(day) {
-    if (day === null) {
+    if (day === null || memoSaving) {
       return;
     }
 
@@ -189,6 +221,48 @@ function App() {
     }
   }
 
+  async function saveMemo() {
+    if (!memo.trim()) {
+      alert('메모 내용을 입력해 주세요!');
+      return;
+    }
+
+    setMemoSaving(true);
+
+    try {
+      await setDoc(doc(db, 'memos', selectedDate), {
+        date: selectedDate,
+        content: memo
+      });
+
+      alert('메모가 저장되었습니다!');
+    } catch (error) {
+      console.error(error);
+      alert('메모 저장에 실패했습니다.');
+    } finally {
+      setMemoSaving(false);
+    }
+  }
+
+  async function deleteMemo() {
+    if (!window.confirm('메모를 삭제하시겠습니까?')) {
+      return;
+    }
+
+    setMemoSaving(true);
+
+    try {
+      await deleteDoc(doc(db, 'memos', selectedDate));
+      setMemo('');
+      alert('메모가 삭제되었습니다!');
+    } catch (error) {
+      console.error(error);
+      alert('메모 삭제에 실패했습니다.');
+    } finally {
+      setMemoSaving(false);
+    }
+  }
+
   return (
     <div className="container">
 
@@ -224,6 +298,7 @@ function App() {
           <path d="M5 9L9 10M5 13L9 14" />
           <path d="M15 10L19 9M15 14L19 13" />
         </svg>
+
       </section>
 
       <div className="dashboard">
@@ -267,6 +342,7 @@ function App() {
                     ${dayDate === selectedDate ? 'selected-day' : ''}
                   `}
                   onClick={() => selectDay(day)}
+                  disabled={memoSaving}
                 >
                   {day}
 
@@ -342,7 +418,7 @@ function App() {
 
           <button
             onClick={addStudyPlan}
-            disabled={saving}
+            disabled={saving || memoSaving}
           >
             {saving ? '저장 중...' : '+ 추가'}
           </button>
@@ -411,6 +487,53 @@ function App() {
             </div>
           ))
         )}
+
+      </section>
+
+      <section className="memo-section">
+
+        <div className="memo-header">
+          <h2>Today's Memo</h2>
+          <span>{selectedDate}</span>
+        </div>
+
+        <p className="memo-description">
+          오늘의 공부 기록과 느낀 점을 남겨 보세요.
+        </p>
+
+        <textarea
+          className="memo-input"
+          placeholder={
+            memoLoading
+              ? '메모를 불러오는 중입니다.'
+              : memoError
+                ? '메모를 불러오지 못했습니다.'
+                : '오늘은 어떤 공부를 했나요?'
+          }
+          value={memo}
+          onChange={(e) => setMemo(e.target.value)}
+          disabled={memoLoading || memoSaving || memoError}
+        />
+
+        <div className="memo-buttons">
+
+          <button
+            className="memo-delete-btn"
+            onClick={deleteMemo}
+            disabled={memoLoading || memoSaving || memoError || saving}
+          >
+            삭제
+          </button>
+
+          <button
+            className="memo-save-btn"
+            onClick={saveMemo}
+            disabled={memoLoading || memoSaving || memoError || saving}
+          >
+            {memoSaving ? '처리 중...' : '메모 저장'}
+          </button>
+
+        </div>
 
       </section>
 
