@@ -219,3 +219,29 @@ hr {
     flex-direction: column;
   }
 }
+.study-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #f0f8fc;
+  padding: 20px;
+  margin-top: 15px;
+  border-radius: 12px;
+  border-left: 4px solid #9ccce5;
+}
+
+.study-info h3 {
+  margin: 0 0 8px;
+  color: #3c5c70;
+  font-size: 18px;
+}
+
+.study-info p {
+  margin: 0 0 8px;
+  color: #4e6e82;
+}
+
+.study-info small {
+  color: #829baa;
+  font-size: 13px;
+}

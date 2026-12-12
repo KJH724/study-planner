@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { addDoc, collection } from 'firebase/firestore';
+import { useState, useEffect } from 'react';
+import { addDoc, collection, onSnapshot } from 'firebase/firestore';
 import { db } from './firebase';
 import './App.css';
 
@@ -13,6 +13,32 @@ function App() {
   const [content, setContent] = useState('');
   const [date, setDate] = useState('');
   const [saving, setSaving] = useState(false);
+  const [studies, setStudies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(
+      collection(db, 'studies'),
+      (snapshot) => {
+        const data = snapshot.docs.map((doc) => ({
+          ...doc.data(),
+          id: doc.id
+        }));
+
+        setStudies(data);
+        setLoading(false);
+        setLoadError(false);
+      },
+      (error) => {
+        console.error(error);
+        setLoading(false);
+        setLoadError(true);
+      }
+    );
+
+    return unsubscribe;
+  }, []);
 
   const months = [
     'January', 'February', 'March', 'April',
@@ -121,7 +147,6 @@ function App() {
           <path d="M5 9L9 10M5 13L9 14" />
           <path d="M15 10L19 9M15 14L19 13" />
         </svg>
-
       </section>
 
       <div className="dashboard">
@@ -217,10 +242,30 @@ function App() {
 
         <hr />
 
-        <div className="empty-list">
-          <p>등록된 학습 계획이 없습니다.</p>
-          <small>오늘의 학습 계획을 추가해 보세요!</small>
-        </div>
+        {loading ? (
+          <div className="empty-list">
+            <p>학습 계획을 불러오는 중입니다.</p>
+          </div>
+        ) : loadError ? (
+          <div className="empty-list">
+            <p>학습 계획을 불러오지 못했습니다.</p>
+          </div>
+        ) : studies.length === 0 ? (
+          <div className="empty-list">
+            <p>등록된 학습 계획이 없습니다.</p>
+            <small>오늘의 학습 계획을 추가해 보세요!</small>
+          </div>
+        ) : (
+          studies.map((study) => (
+            <div className="study-item" key={study.id}>
+              <div className="study-info">
+                <h3>{study.subject}</h3>
+                <p>{study.content}</p>
+                <small>{study.date}</small>
+              </div>
+            </div>
+          ))
+        )}
 
       </section>
 
