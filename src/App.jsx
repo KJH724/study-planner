@@ -1,5 +1,10 @@
 import { useState, useEffect } from 'react';
 import {
+  signInWithPopup,
+  signOut,
+  onAuthStateChanged
+} from 'firebase/auth';
+import {
   addDoc,
   collection,
   onSnapshot,
@@ -8,7 +13,7 @@ import {
   setDoc,
   doc
 } from 'firebase/firestore';
-import { db } from './firebase';
+import { db, auth, provider } from './firebase';
 import './App.css';
 
 function App() {
@@ -24,6 +29,92 @@ function App() {
     today.getDate()
   );
 
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setAuthLoading(false);
+    });
+
+    return unsubscribe;
+  }, []);
+
+  async function login() {
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (error) {
+      console.error(error);
+      alert('로그인에 실패했습니다.');
+    }
+  }
+
+  async function logout() {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error(error);
+      alert('로그아웃에 실패했습니다.');
+    }
+  }
+
+  return (
+    <div className="container">
+
+      <div className="top-menu">
+        {user ? (
+          <>
+            <span className="user-name">
+              {user.displayName || user.email}님
+            </span>
+            <button onClick={logout}>로그아웃</button>
+          </>
+        ) : (
+          <button
+            onClick={login}
+            disabled={authLoading}
+          >
+            로그인
+          </button>
+        )}
+      </div>
+
+      <header className="header">
+        <h1>My Study Planner</h1>
+        <p>하루하루 쌓아가는 나의 공부 기록</p>
+      </header>
+
+      {authLoading ? (
+        <section className="login-section">
+          <p>로그인 상태를 확인하는 중입니다.</p>
+        </section>
+      ) : user ? (
+        <Planner
+          key={user.uid}
+          user={user}
+          today={today}
+          todayDate={todayDate}
+        />
+      ) : (
+        <section className="login-section">
+          <h2>Welcome to My Study Planner</h2>
+          <p>나만의 학습 계획과 다이어리를 작성해 보세요.</p>
+          <button onClick={login}>
+            Google 계정으로 로그인
+          </button>
+        </section>
+      )}
+
+    </div>
+  );
+}
+
+function Planner({ user, today, todayDate }) {
+  function formatDate(y, m, d) {
+    return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
   const [selectedDate, setSelectedDate] = useState(todayDate);
@@ -32,6 +123,7 @@ function App() {
   const [content, setContent] = useState('');
   const [date, setDate] = useState(todayDate);
   const [saving, setSaving] = useState(false);
+
   const [studies, setStudies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -57,7 +149,7 @@ function App() {
 
   useEffect(() => {
     const unsubscribe = onSnapshot(
-      collection(db, 'studies'),
+      collection(db, 'users', user.uid, 'studies'),
       (snapshot) => {
         const data = snapshot.docs.map((doc) => ({
           ...doc.data(),
@@ -76,15 +168,15 @@ function App() {
     );
 
     return unsubscribe;
-  }, []);
+  }, [user.uid]);
 
   useEffect(() => {
+    setMemo('');
     setMemoLoading(true);
     setMemoError(false);
-    setMemo('');
 
     const unsubscribe = onSnapshot(
-      doc(db, 'memos', selectedDate),
+      doc(db, 'users', user.uid, 'memos', selectedDate),
       (snapshot) => {
         if (snapshot.exists()) {
           setMemo(snapshot.data().content || '');
@@ -102,7 +194,7 @@ function App() {
     );
 
     return unsubscribe;
-  }, [selectedDate]);
+  }, [user.uid, selectedDate]);
 
   const months = [
     'January', 'February', 'March', 'April',
@@ -147,11 +239,15 @@ function App() {
   }
 
   function selectDay(day) {
-    if (day === null || memoSaving) {
+    if (day === null || memoSaving || saving) {
       return;
     }
 
     const newDate = formatDate(year, month, day);
+
+    if (newDate !== selectedDate) {
+      setMemoLoading(true);
+    }
 
     setSelectedDate(newDate);
     setDate(newDate);
@@ -166,24 +262,30 @@ function App() {
     setSaving(true);
 
     try {
-      await addDoc(collection(db, 'studies'), {
-        subject: subject.trim(),
-        content: content.trim(),
-        date: date,
-        completed: false
-      });
+      await addDoc(
+        collection(db, 'users', user.uid, 'studies'),
+        {
+          subject: subject.trim(),
+          content: content.trim(),
+          date: date,
+          completed: false
+        }
+      );
 
       const [newYear, newMonth] = date.split('-').map(Number);
 
       setYear(newYear);
       setMonth(newMonth - 1);
-      setSelectedDate(date);
 
+      if (date !== selectedDate) {
+        setMemoLoading(true);
+      }
+
+      setSelectedDate(date);
       setSubject('');
       setContent('');
 
       alert('학습 계획이 저장되었습니다!');
-
     } catch (error) {
       console.error(error);
       alert('학습 계획 저장에 실패했습니다.');
@@ -193,16 +295,15 @@ function App() {
   }
 
   async function deleteStudyPlan(id) {
-    const result = window.confirm(
-      '학습 계획을 삭제하시겠습니까?'
-    );
-
-    if (!result) {
+    if (!window.confirm('학습 계획을 삭제하시겠습니까?')) {
       return;
     }
 
     try {
-      await deleteDoc(doc(db, 'studies', id));
+      await deleteDoc(
+        doc(db, 'users', user.uid, 'studies', id)
+      );
+
       alert('학습 계획이 삭제되었습니다!');
     } catch (error) {
       console.error(error);
@@ -212,9 +313,12 @@ function App() {
 
   async function toggleCompleted(id, completed) {
     try {
-      await updateDoc(doc(db, 'studies', id), {
-        completed: !completed
-      });
+      await updateDoc(
+        doc(db, 'users', user.uid, 'studies', id),
+        {
+          completed: !completed
+        }
+      );
     } catch (error) {
       console.error(error);
       alert('완료 상태 변경에 실패했습니다.');
@@ -230,10 +334,13 @@ function App() {
     setMemoSaving(true);
 
     try {
-      await setDoc(doc(db, 'memos', selectedDate), {
-        date: selectedDate,
-        content: memo
-      });
+      await setDoc(
+        doc(db, 'users', user.uid, 'memos', selectedDate),
+        {
+          date: selectedDate,
+          content: memo
+        }
+      );
 
       alert('메모가 저장되었습니다!');
     } catch (error) {
@@ -252,7 +359,10 @@ function App() {
     setMemoSaving(true);
 
     try {
-      await deleteDoc(doc(db, 'memos', selectedDate));
+      await deleteDoc(
+        doc(db, 'users', user.uid, 'memos', selectedDate)
+      );
+
       setMemo('');
       alert('메모가 삭제되었습니다!');
     } catch (error) {
@@ -264,16 +374,7 @@ function App() {
   }
 
   return (
-    <div className="container">
-
-      <div className="top-menu">
-        <button>로그인</button>
-      </div>
-
-      <header className="header">
-        <h1>My Study Planner</h1>
-        <p>하루하루 쌓아가는 나의 공부 기록</p>
-      </header>
+    <>
 
       <section className="today">
         <div>
@@ -342,7 +443,7 @@ function App() {
                     ${dayDate === selectedDate ? 'selected-day' : ''}
                   `}
                   onClick={() => selectDay(day)}
-                  disabled={memoSaving}
+                  disabled={memoSaving || saving}
                 >
                   {day}
 
@@ -401,6 +502,7 @@ function App() {
             placeholder="과목명"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
+            disabled={saving}
           />
 
           <input
@@ -408,12 +510,14 @@ function App() {
             placeholder="학습 내용"
             value={content}
             onChange={(e) => setContent(e.target.value)}
+            disabled={saving}
           />
 
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
+            disabled={saving}
           />
 
           <button
@@ -537,7 +641,7 @@ function App() {
 
       </section>
 
-    </div>
+    </>
   );
 }
 

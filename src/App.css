@@ -469,3 +469,49 @@ hr {
   opacity: 0.5;
   cursor: not-allowed;
 }
+.top-menu {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 15px;
+}
+
+.user-name {
+  color: #527c9c;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.login-section {
+  background-color: white;
+  padding: 60px 30px;
+  margin: 30px auto;
+  border-radius: 20px;
+  text-align: center;
+  box-shadow: 0 4px 15px rgba(100, 150, 180, 0.08);
+}
+
+.login-section h2 {
+  color: #3c5c70;
+  margin-bottom: 15px;
+}
+
+.login-section p {
+  color: #829baa;
+  margin-bottom: 30px;
+  line-height: 1.8;
+}
+
+.login-section button {
+  background-color: #c5e5f6;
+  color: #315b75;
+  border: none;
+  border-radius: 12px;
+  padding: 15px 25px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.login-section button:hover {
+  background-color: #b0d8ed;
+}
