@@ -7,7 +7,6 @@ import {
 import {
   addDoc,
   collection,
-  onSnapshot,
   deleteDoc,
   updateDoc,
   setDoc,
@@ -18,10 +17,12 @@ import {
   StudyCreator,
   MemoCreator
 } from './patterns/RecordCreator';
+import FirestoreAdapter from './patterns/FirestoreAdapter';
 import './App.css';
 
 const studyCreator = new StudyCreator();
 const memoCreator = new MemoCreator();
+const adapter = new FirestoreAdapter(db);
 
 function App() {
   const today = new Date();
@@ -155,14 +156,9 @@ function Planner({ user, today, todayDate }) {
     : Math.round((completedCount / totalCount) * 100);
 
   useEffect(() => {
-    const unsubscribe = onSnapshot(
-      collection(db, 'users', user.uid, 'studies'),
-      (snapshot) => {
-        const data = snapshot.docs.map((doc) => ({
-          ...doc.data(),
-          id: doc.id
-        }));
-
+    const unsubscribe = adapter.watchStudies(
+      user.uid,
+      (data) => {
         setStudies(data);
         setLoading(false);
         setLoadError(false);
@@ -182,15 +178,11 @@ function Planner({ user, today, todayDate }) {
     setMemoLoading(true);
     setMemoError(false);
 
-    const unsubscribe = onSnapshot(
-      doc(db, 'users', user.uid, 'memos', selectedDate),
-      (snapshot) => {
-        if (snapshot.exists()) {
-          setMemo(snapshot.data().content || '');
-        } else {
-          setMemo('');
-        }
-
+    const unsubscribe = adapter.watchMemo(
+      user.uid,
+      selectedDate,
+      (content) => {
+        setMemo(content);
         setMemoLoading(false);
       },
       (error) => {
