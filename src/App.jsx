@@ -18,6 +18,7 @@ import {
   MemoCreator
 } from './patterns/RecordCreator';
 import FirestoreAdapter from './patterns/FirestoreAdapter';
+import StudyObserver from './patterns/StudyObserver';
 import './App.css';
 
 const studyCreator = new StudyCreator();
@@ -133,6 +134,7 @@ function Planner({ user, today, todayDate }) {
   const [saving, setSaving] = useState(false);
 
   const [studies, setStudies] = useState([]);
+  const [completedStudies, setCompletedStudies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
@@ -147,8 +149,8 @@ function Planner({ user, today, todayDate }) {
 
   const totalCount = selectedStudies.length;
 
-  const completedCount = selectedStudies.filter(
-    (study) => study.completed === true
+  const completedCount = completedStudies.filter(
+    (study) => study.date === selectedDate
   ).length;
 
   const progressRate = totalCount === 0
@@ -156,10 +158,24 @@ function Planner({ user, today, todayDate }) {
     : Math.round((completedCount / totalCount) * 100);
 
   useEffect(() => {
-    const unsubscribe = adapter.watchStudies(
+    const studyObserver = new StudyObserver();
+
+    const unsubscribeList = studyObserver.subscribe((data) => {
+      setStudies(data);
+    });
+
+    const unsubscribeProgress = studyObserver.subscribe((data) => {
+      const completed = data.filter(
+        (study) => study.completed === true
+      );
+
+      setCompletedStudies(completed);
+    });
+
+    const unsubscribeFirebase = adapter.watchStudies(
       user.uid,
       (data) => {
-        setStudies(data);
+        studyObserver.notify(data);
         setLoading(false);
         setLoadError(false);
       },
@@ -170,7 +186,11 @@ function Planner({ user, today, todayDate }) {
       }
     );
 
-    return unsubscribe;
+    return () => {
+      unsubscribeFirebase();
+      unsubscribeList();
+      unsubscribeProgress();
+    };
   }, [user.uid]);
 
   useEffect(() => {
