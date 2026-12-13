@@ -515,3 +515,32 @@ hr {
 .login-section button:hover {
   background-color: #b0d8ed;
 }
+
+.progress-mode {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.progress-mode button {
+  padding: 7px 18px;
+  border: 1px solid #c8e0ee;
+  border-radius: 20px;
+  background-color: #f0f8fc;
+  color: #607d8b;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.progress-mode button:hover {
+  background-color: #dceef7;
+}
+
+.progress-mode button.active {
+  background-color: #8cbfda;
+  border-color: #8cbfda;
+  color: white;
+  font-weight: bold;
+}

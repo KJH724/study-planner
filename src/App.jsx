@@ -19,11 +19,24 @@ import {
 } from './patterns/RecordCreator';
 import FirestoreAdapter from './patterns/FirestoreAdapter';
 import StudyObserver from './patterns/StudyObserver';
+import {
+  DailyStrategy,
+  MonthlyStrategy,
+  ProgressCalculator
+} from './patterns/ProgressStrategy';
 import './App.css';
 
 const studyCreator = new StudyCreator();
 const memoCreator = new MemoCreator();
 const adapter = new FirestoreAdapter(db);
+
+const dailyCalculator = new ProgressCalculator(
+  new DailyStrategy()
+);
+
+const monthlyCalculator = new ProgressCalculator(
+  new MonthlyStrategy()
+);
 
 function App() {
   const today = new Date();
@@ -127,6 +140,7 @@ function Planner({ user, today, todayDate }) {
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
   const [selectedDate, setSelectedDate] = useState(todayDate);
+  const [progressMode, setProgressMode] = useState('daily');
 
   const [subject, setSubject] = useState('');
   const [content, setContent] = useState('');
@@ -147,15 +161,23 @@ function Planner({ user, today, todayDate }) {
     (study) => study.date === selectedDate
   );
 
-  const totalCount = selectedStudies.length;
+  const calculator = progressMode === 'daily'
+    ? dailyCalculator
+    : monthlyCalculator;
 
-  const completedCount = completedStudies.filter(
-    (study) => study.date === selectedDate
-  ).length;
+  const progressDate = progressMode === 'daily'
+    ? selectedDate
+    : formatDate(year, month, 1);
 
-  const progressRate = totalCount === 0
-    ? 0
-    : Math.round((completedCount / totalCount) * 100);
+  const {
+    totalCount,
+    completedCount,
+    progressRate
+  } = calculator.calculate(
+    studies,
+    completedStudies,
+    progressDate
+  );
 
   useEffect(() => {
     const studyObserver = new StudyObserver();
@@ -483,8 +505,32 @@ function Planner({ user, today, todayDate }) {
 
           <h3>학습 달성률</h3>
 
+          <div className="progress-mode">
+
+            <button
+              type="button"
+              className={progressMode === 'daily' ? 'active' : ''}
+              aria-pressed={progressMode === 'daily'}
+              onClick={() => setProgressMode('daily')}
+            >
+              일별
+            </button>
+
+            <button
+              type="button"
+              className={progressMode === 'monthly' ? 'active' : ''}
+              aria-pressed={progressMode === 'monthly'}
+              onClick={() => setProgressMode('monthly')}
+            >
+              월별
+            </button>
+
+          </div>
+
           <p className="selected-date">
-            {selectedDate}
+            {progressMode === 'daily'
+              ? selectedDate
+              : `${year}년 ${month + 1}월`}
           </p>
 
           <div
