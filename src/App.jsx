@@ -24,6 +24,7 @@ import {
   MonthlyStrategy,
   ProgressCalculator
 } from './patterns/ProgressStrategy';
+import { StudyStateContext } from './patterns/StudyState';
 import './App.css';
 
 const studyCreator = new StudyCreator();
@@ -355,10 +356,14 @@ function Planner({ user, today, todayDate }) {
 
   async function toggleCompleted(id, completed) {
     try {
+      const context = new StudyStateContext(completed);
+
+      context.toggle();
+
       await updateDoc(
         doc(db, 'users', user.uid, 'studies', id),
         {
-          completed: !completed
+          completed: context.getCompleted()
         }
       );
     } catch (error) {
@@ -627,37 +632,45 @@ function Planner({ user, today, todayDate }) {
             <small>선택한 날짜의 학습 계획을 추가해 보세요!</small>
           </div>
         ) : (
-          selectedStudies.map((study) => (
-            <div
-              className={`study-item ${study.completed ? 'completed' : ''}`}
-              key={study.id}
-            >
+          selectedStudies.map((study) => {
+            const context = new StudyStateContext(
+              study.completed
+            );
 
-              <input
-                type="checkbox"
-                className="complete-check"
-                aria-label={`${study.subject} 학습 완료`}
-                checked={Boolean(study.completed)}
-                onChange={() =>
-                  toggleCompleted(study.id, study.completed)
-                }
-              />
-
-              <div className="study-info">
-                <h3>{study.subject}</h3>
-                <p>{study.content}</p>
-                <small>{study.date}</small>
-              </div>
-
-              <button
-                className="delete-btn"
-                onClick={() => deleteStudyPlan(study.id)}
+            return (
+              <div
+                className={`study-item ${context.getCompleted() ? 'completed' : ''}`}
+                key={study.id}
               >
-                삭제
-              </button>
 
-            </div>
-          ))
+                <input
+                  type="checkbox"
+                  className="complete-check"
+                  aria-label={`${study.subject} 학습 완료`}
+                  checked={context.getCompleted()}
+                  onChange={() =>
+                    toggleCompleted(study.id, study.completed)
+                  }
+                />
+
+                <div className="study-info">
+                  <h3>{study.subject}</h3>
+                  <p>{study.content}</p>
+                  <small>
+                    {study.date} · {context.getLabel()}
+                  </small>
+                </div>
+
+                <button
+                  className="delete-btn"
+                  onClick={() => deleteStudyPlan(study.id)}
+                >
+                  삭제
+                </button>
+
+              </div>
+            );
+          })
         )}
 
       </section>
