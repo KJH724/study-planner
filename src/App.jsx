@@ -4,17 +4,7 @@ import {
   signOut,
   onAuthStateChanged
 } from 'firebase/auth';
-import {
-  deleteDoc,
-  setDoc,
-  doc
-} from 'firebase/firestore';
 import { db, auth, provider } from './firebase';
-import {
-  StudyCreator,
-  MemoCreator
-} from './patterns/RecordCreator';
-import FirestoreAdapter from './patterns/FirestoreAdapter';
 import StudyObserver from './patterns/StudyObserver';
 import {
   DailyStrategy,
@@ -22,21 +12,10 @@ import {
   ProgressCalculator
 } from './patterns/ProgressStrategy';
 import { StudyStateContext } from './patterns/StudyState';
-import {
-  StudyReceiver,
-  AddStudyCommand,
-  DeleteStudyCommand,
-  ToggleStudyCommand,
-  CommandInvoker
-} from './patterns/StudyCommand';
+import PlannerFacade from './patterns/PlannerFacade';
 import './App.css';
 
-const studyCreator = new StudyCreator();
-const memoCreator = new MemoCreator();
-const adapter = new FirestoreAdapter(db);
-
-const receiver = new StudyReceiver(db);
-const invoker = new CommandInvoker();
+const plannerFacade = new PlannerFacade(db);
 
 const dailyCalculator = new ProgressCalculator(
   new DailyStrategy()
@@ -202,7 +181,7 @@ function Planner({ user, today, todayDate }) {
       setCompletedStudies(completed);
     });
 
-    const unsubscribeFirebase = adapter.watchStudies(
+    const unsubscribeFirebase = plannerFacade.watchStudies(
       user.uid,
       (data) => {
         studyObserver.notify(data);
@@ -228,7 +207,7 @@ function Planner({ user, today, todayDate }) {
     setMemoLoading(true);
     setMemoError(false);
 
-    const unsubscribe = adapter.watchMemo(
+    const unsubscribe = plannerFacade.watchMemo(
       user.uid,
       selectedDate,
       (content) => {
@@ -311,19 +290,11 @@ function Planner({ user, today, todayDate }) {
     setSaving(true);
 
     try {
-      const study = studyCreator.createRecord({
+      await plannerFacade.addStudy(user.uid, {
         subject: subject,
         content: content,
         date: date
       });
-
-      const command = new AddStudyCommand(
-        receiver,
-        user.uid,
-        study
-      );
-
-      await invoker.execute(command);
 
       const [newYear, newMonth] = date.split('-').map(Number);
 
@@ -353,13 +324,10 @@ function Planner({ user, today, todayDate }) {
     }
 
     try {
-      const command = new DeleteStudyCommand(
-        receiver,
+      await plannerFacade.deleteStudy(
         user.uid,
         id
       );
-
-      await invoker.execute(command);
 
       alert('학습 계획이 삭제되었습니다!');
     } catch (error) {
@@ -370,14 +338,11 @@ function Planner({ user, today, todayDate }) {
 
   async function toggleCompleted(id, completed) {
     try {
-      const command = new ToggleStudyCommand(
-        receiver,
+      await plannerFacade.toggleStudy(
         user.uid,
         id,
         completed
       );
-
-      await invoker.execute(command);
     } catch (error) {
       console.error(error);
       alert('완료 상태 변경에 실패했습니다.');
@@ -393,14 +358,10 @@ function Planner({ user, today, todayDate }) {
     setMemoSaving(true);
 
     try {
-      const memoData = memoCreator.createRecord({
-        date: selectedDate,
-        content: memo
-      });
-
-      await setDoc(
-        doc(db, 'users', user.uid, 'memos', selectedDate),
-        memoData
+      await plannerFacade.saveMemo(
+        user.uid,
+        selectedDate,
+        memo
       );
 
       alert('메모가 저장되었습니다!');
@@ -420,8 +381,9 @@ function Planner({ user, today, todayDate }) {
     setMemoSaving(true);
 
     try {
-      await deleteDoc(
-        doc(db, 'users', user.uid, 'memos', selectedDate)
+      await plannerFacade.deleteMemo(
+        user.uid,
+        selectedDate
       );
 
       setMemo('');
