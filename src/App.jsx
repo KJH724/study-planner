@@ -6,31 +6,23 @@ import {
 } from 'firebase/auth';
 import { db, auth, provider } from './firebase';
 import StudyObserver from './patterns/StudyObserver';
-import {
-  DailyStrategy,
-  MonthlyStrategy,
-  ProgressCalculator
-} from './patterns/ProgressStrategy';
-import { StudyStateContext } from './patterns/StudyState';
 import PlannerFacade from './patterns/PlannerFacade';
+import TodayHeader from './components/TodayHeader';
+import Calendar from './components/Calendar';
+import Progress from './components/Progress';
+import StudyForm from './components/StudyForm';
+import StudyList from './components/StudyList';
+import Memo from './components/Memo';
 import './App.css';
 
 const plannerFacade = new PlannerFacade(db);
 
-const dailyCalculator = new ProgressCalculator(
-  new DailyStrategy()
-);
-
-const monthlyCalculator = new ProgressCalculator(
-  new MonthlyStrategy()
-);
+function formatDate(y, m, d) {
+  return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
 
 function App() {
   const today = new Date();
-
-  function formatDate(y, m, d) {
-    return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  }
 
   const todayDate = formatDate(
     today.getFullYear(),
@@ -120,10 +112,6 @@ function App() {
 }
 
 function Planner({ user, today, todayDate }) {
-  function formatDate(y, m, d) {
-    return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  }
-
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
   const [selectedDate, setSelectedDate] = useState(todayDate);
@@ -146,24 +134,6 @@ function Planner({ user, today, todayDate }) {
 
   const selectedStudies = studies.filter(
     (study) => study.date === selectedDate
-  );
-
-  const calculator = progressMode === 'daily'
-    ? dailyCalculator
-    : monthlyCalculator;
-
-  const progressDate = progressMode === 'daily'
-    ? selectedDate
-    : formatDate(year, month, 1);
-
-  const {
-    totalCount,
-    completedCount,
-    progressRate
-  } = calculator.calculate(
-    studies,
-    completedStudies,
-    progressDate
   );
 
   useEffect(() => {
@@ -223,30 +193,6 @@ function Planner({ user, today, todayDate }) {
 
     return unsubscribe;
   }, [user.uid, selectedDate]);
-
-  const months = [
-    'January', 'February', 'March', 'April',
-    'May', 'June', 'July', 'August',
-    'September', 'October', 'November', 'December'
-  ];
-
-  const weekdays = [
-    'Sunday', 'Monday', 'Tuesday', 'Wednesday',
-    'Thursday', 'Friday', 'Saturday'
-  ];
-
-  const firstDay = new Date(year, month, 1).getDay();
-  const lastDate = new Date(year, month + 1, 0).getDate();
-
-  const days = [];
-
-  for (let i = 0; i < firstDay; i++) {
-    days.push(null);
-  }
-
-  for (let i = 1; i <= lastDate; i++) {
-    days.push(i);
-  }
 
   function prevMonth() {
     if (month === 0) {
@@ -324,10 +270,7 @@ function Planner({ user, today, todayDate }) {
     }
 
     try {
-      await plannerFacade.deleteStudy(
-        user.uid,
-        id
-      );
+      await plannerFacade.deleteStudy(user.uid, id);
 
       alert('학습 계획이 삭제되었습니다!');
     } catch (error) {
@@ -398,304 +341,69 @@ function Planner({ user, today, todayDate }) {
 
   return (
     <>
-
-      <section className="today">
-        <div>
-          <h2>
-            {months[today.getMonth()]} {today.getDate()}
-          </h2>
-          <p>{weekdays[today.getDay()]}</p>
-        </div>
-
-        <svg
-          className="notebook"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 7C9 4 5 4 2 5V20C6 18 9 19 12 21C15 19 18 18 22 20V5C19 4 15 4 12 7Z" />
-          <path d="M12 7V21" />
-          <path d="M5 9L9 10M5 13L9 14" />
-          <path d="M15 10L19 9M15 14L19 13" />
-        </svg>
-
-      </section>
+      <TodayHeader today={today} />
 
       <div className="dashboard">
 
-        <section className="calendar">
+        <Calendar
+          year={year}
+          month={month}
+          todayDate={todayDate}
+          selectedDate={selectedDate}
+          studies={studies}
+          prevMonth={prevMonth}
+          nextMonth={nextMonth}
+          selectDay={selectDay}
+          disabled={memoSaving || saving}
+        />
 
-          <div className="calendar-header">
-            <button onClick={prevMonth}>❮</button>
-            <h3>{months[month]} {year}</h3>
-            <button onClick={nextMonth}>❯</button>
-          </div>
-
-          <div className="calendar-grid">
-
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(
-              (day, index) => (
-                <div className="weekday" key={index}>
-                  {day}
-                </div>
-              )
-            )}
-
-            {days.map((day, index) => {
-              if (day === null) {
-                return <div key={index}></div>;
-              }
-
-              const dayDate = formatDate(year, month, day);
-
-              const hasStudy = studies.some(
-                (study) => study.date === dayDate
-              );
-
-              return (
-                <button
-                  key={index}
-                  type="button"
-                  aria-pressed={dayDate === selectedDate}
-                  className={`calendar-day
-                    ${dayDate === todayDate ? 'current-day' : ''}
-                    ${dayDate === selectedDate ? 'selected-day' : ''}
-                  `}
-                  onClick={() => selectDay(day)}
-                  disabled={memoSaving || saving}
-                >
-                  {day}
-
-                  {hasStudy && (
-                    <span className="study-dot"></span>
-                  )}
-                </button>
-              );
-            })}
-
-          </div>
-        </section>
-
-        <section className="progress">
-
-          <h3>학습 달성률</h3>
-
-          <div className="progress-mode">
-
-            <button
-              type="button"
-              className={progressMode === 'daily' ? 'active' : ''}
-              aria-pressed={progressMode === 'daily'}
-              onClick={() => setProgressMode('daily')}
-            >
-              일별
-            </button>
-
-            <button
-              type="button"
-              className={progressMode === 'monthly' ? 'active' : ''}
-              aria-pressed={progressMode === 'monthly'}
-              onClick={() => setProgressMode('monthly')}
-            >
-              월별
-            </button>
-
-          </div>
-
-          <p className="selected-date">
-            {progressMode === 'daily'
-              ? selectedDate
-              : `${year}년 ${month + 1}월`}
-          </p>
-
-          <div
-            className="progress-circle"
-            style={{
-              background: `conic-gradient(
-                #8cbfda ${progressRate}%,
-                #e5f1f8 ${progressRate}%
-              )`
-            }}
-          >
-            <span>
-              {loading || loadError ? '-' : `${progressRate}%`}
-            </span>
-          </div>
-
-          <p>
-            {loading
-              ? '불러오는 중...'
-              : loadError
-                ? '조회 실패'
-                : `전체 ${totalCount}개 · 완료 ${completedCount}개`}
-          </p>
-
-        </section>
+        <Progress
+          year={year}
+          month={month}
+          selectedDate={selectedDate}
+          progressMode={progressMode}
+          setProgressMode={setProgressMode}
+          studies={studies}
+          completedStudies={completedStudies}
+          loading={loading}
+          loadError={loadError}
+        />
 
       </div>
 
-      <section className="study-plan">
+      <StudyForm
+        subject={subject}
+        setSubject={setSubject}
+        content={content}
+        setContent={setContent}
+        date={date}
+        setDate={setDate}
+        saving={saving}
+        memoSaving={memoSaving}
+        addStudyPlan={addStudyPlan}
+      />
 
-        <h2>Add Study Plan</h2>
+      <StudyList
+        selectedDate={selectedDate}
+        todayDate={todayDate}
+        selectedStudies={selectedStudies}
+        loading={loading}
+        loadError={loadError}
+        toggleCompleted={toggleCompleted}
+        deleteStudyPlan={deleteStudyPlan}
+      />
 
-        <div className="input-group">
-
-          <input
-            type="text"
-            placeholder="과목명"
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            disabled={saving}
-          />
-
-          <input
-            type="text"
-            placeholder="학습 내용"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            disabled={saving}
-          />
-
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            disabled={saving}
-          />
-
-          <button
-            onClick={addStudyPlan}
-            disabled={saving || memoSaving}
-          >
-            {saving ? '저장 중...' : '+ 추가'}
-          </button>
-
-        </div>
-
-      </section>
-
-      <section className="study-list">
-
-        <div className="study-list-header">
-          <h2>
-            {selectedDate === todayDate
-              ? "Today's To-do"
-              : "Study Plan"}
-          </h2>
-
-          <span>{selectedDate}</span>
-        </div>
-
-        <hr />
-
-        {loading ? (
-          <div className="empty-list">
-            <p>학습 계획을 불러오는 중입니다.</p>
-          </div>
-        ) : loadError ? (
-          <div className="empty-list">
-            <p>학습 계획을 불러오지 못했습니다.</p>
-          </div>
-        ) : selectedStudies.length === 0 ? (
-          <div className="empty-list">
-            <p>등록된 학습 계획이 없습니다.</p>
-            <small>선택한 날짜의 학습 계획을 추가해 보세요!</small>
-          </div>
-        ) : (
-          selectedStudies.map((study) => {
-            const context = new StudyStateContext(
-              study.completed
-            );
-
-            return (
-              <div
-                className={`study-item ${context.getCompleted() ? 'completed' : ''}`}
-                key={study.id}
-              >
-
-                <input
-                  type="checkbox"
-                  className="complete-check"
-                  aria-label={`${study.subject} 학습 완료`}
-                  checked={context.getCompleted()}
-                  onChange={() =>
-                    toggleCompleted(study.id, study.completed)
-                  }
-                />
-
-                <div className="study-info">
-                  <h3>{study.subject}</h3>
-                  <p>{study.content}</p>
-                  <small>
-                    {study.date} · {context.getLabel()}
-                  </small>
-                </div>
-
-                <button
-                  className="delete-btn"
-                  onClick={() => deleteStudyPlan(study.id)}
-                >
-                  삭제
-                </button>
-
-              </div>
-            );
-          })
-        )}
-
-      </section>
-
-      <section className="memo-section">
-
-        <div className="memo-header">
-          <h2>Today's Memo</h2>
-          <span>{selectedDate}</span>
-        </div>
-
-        <p className="memo-description">
-          오늘의 공부 기록과 느낀 점을 남겨 보세요.
-        </p>
-
-        <textarea
-          className="memo-input"
-          placeholder={
-            memoLoading
-              ? '메모를 불러오는 중입니다.'
-              : memoError
-                ? '메모를 불러오지 못했습니다.'
-                : '오늘은 어떤 공부를 했나요?'
-          }
-          value={memo}
-          onChange={(e) => setMemo(e.target.value)}
-          disabled={memoLoading || memoSaving || memoError}
-        />
-
-        <div className="memo-buttons">
-
-          <button
-            className="memo-delete-btn"
-            onClick={deleteMemo}
-            disabled={memoLoading || memoSaving || memoError || saving}
-          >
-            삭제
-          </button>
-
-          <button
-            className="memo-save-btn"
-            onClick={saveMemo}
-            disabled={memoLoading || memoSaving || memoError || saving}
-          >
-            {memoSaving ? '처리 중...' : '메모 저장'}
-          </button>
-
-        </div>
-
-      </section>
-
+      <Memo
+        selectedDate={selectedDate}
+        memo={memo}
+        setMemo={setMemo}
+        memoLoading={memoLoading}
+        memoSaving={memoSaving}
+        memoError={memoError}
+        saving={saving}
+        saveMemo={saveMemo}
+        deleteMemo={deleteMemo}
+      />
     </>
   );
 }
