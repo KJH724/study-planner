@@ -1,0 +1,43 @@
+
+> study-planner@0.0.0 test
+> vitest run --reporter=verbose --no-color
+
+
+ RUN  v5.1.2 C:/Users/user/OneDrive/문서/Project/study-planner
+
+ ✓ src/test/validation.test.js > 학습 계획 입력 검사 > 모든 항목을 입력하면 허용한다 6ms
+ ✓ src/test/validation.test.js > 학습 계획 입력 검사 > 과목명이 비어 있으면 거절한다 1ms
+ ✓ src/test/validation.test.js > 학습 계획 입력 검사 > 학습 내용이 비어 있으면 거절한다 1ms
+ ✓ src/test/validation.test.js > 학습 계획 입력 검사 > 날짜가 비어 있으면 거절한다 0ms
+ ✓ src/test/validation.test.js > 학습 계획 입력 검사 > 공백만 입력하면 거절한다 0ms
+ ✓ src/test/validation.test.js > 다이어리 메모 입력 검사 > 메모 내용이 있으면 허용한다 1ms
+ ✓ src/test/validation.test.js > 다이어리 메모 입력 검사 > 빈 메모는 거절한다 1ms
+ ✓ src/test/validation.test.js > 다이어리 메모 입력 검사 > 공백만 있는 메모는 거절한다 1ms
+ ✓ src/test/patterns.test.js > 1. Singleton > 동일한 인스턴스를 반환한다 8ms
+ ✓ src/test/patterns.test.js > 2. Factory Method > 학습 계획 객체를 생성한다 3ms
+ ✓ src/test/patterns.test.js > 2. Factory Method > 메모 객체를 생성한다 1ms
+ ✓ src/test/patterns.test.js > 2. Factory Method > 학습 계획 입력값의 공백을 제거한다 1ms
+ ✓ src/test/patterns.test.js > 3. Adapter > Firebase 학습 문서를 일반 객체로 변환한다 1ms
+ ✓ src/test/patterns.test.js > 3. Adapter > 메모 문서에서 내용을 반환한다 1ms
+ ✓ src/test/patterns.test.js > 3. Adapter > 메모가 없으면 빈 문자열을 반환한다 1ms
+ ✓ src/test/patterns.test.js > 4. Observer > 모든 구독자에게 데이터를 전달한다 1ms
+ ✓ src/test/patterns.test.js > 4. Observer > 구독 해제 후에는 알림을 받지 않는다 1ms
+ ✓ src/test/patterns.test.js > 5. Strategy > 일별 학습 달성률을 계산한다 5ms
+ ✓ src/test/patterns.test.js > 5. Strategy > 월별 학습 달성률을 계산한다 1ms
+ ✓ src/test/patterns.test.js > 5. Strategy > 학습 계획이 없으면 달성률은 0이다 0ms
+ ✓ src/test/patterns.test.js > 5. Strategy > 모든 학습이 완료되면 달성률은 100이다 0ms
+ ✓ src/test/patterns.test.js > 6. State > 미완료 상태에서 완료 상태로 변경한다 1ms
+ ✓ src/test/patterns.test.js > 6. State > 완료 상태에서 미완료 상태로 변경한다 0ms
+ ✓ src/test/patterns.test.js > 7. Command > 학습 계획 추가 명령을 실행한다 1ms
+ ✓ src/test/patterns.test.js > 7. Command > 학습 계획 삭제 명령을 실행한다 1ms
+ ✓ src/test/patterns.test.js > 7. Command > 학습 완료 상태 변경 명령을 실행한다 1ms
+ ✓ src/test/patterns.test.js > 8. Facade > 통합 인터페이스로 학습 계획을 저장한다 1ms
+ ✓ src/test/patterns.test.js > 8. Facade > 통합 인터페이스로 메모를 저장한다 1ms
+ ✓ src/test/patterns.test.js > 8. Facade > 통합 인터페이스로 학습 데이터를 조회한다 1ms
+ ✓ src/test/patterns.test.js > 8. Facade > 통합 인터페이스로 메모를 삭제한다 1ms
+
+ Test Files  2 passed (2)
+      Tests  30 passed (30)
+   Start at  19:23:27
+   Duration  1.15s (import 42%, transform 33%, tests 15%, worker 10%)
+

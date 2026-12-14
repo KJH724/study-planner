@@ -1,18 +1,28 @@
 import { useState, useEffect } from 'react';
+
 import {
   signInWithPopup,
   signOut,
   onAuthStateChanged
 } from 'firebase/auth';
+
 import { db, auth, provider } from './firebase';
+
 import StudyObserver from './patterns/StudyObserver';
 import PlannerFacade from './patterns/PlannerFacade';
+
 import TodayHeader from './components/TodayHeader';
 import Calendar from './components/Calendar';
 import Progress from './components/Progress';
 import StudyForm from './components/StudyForm';
 import StudyList from './components/StudyList';
 import Memo from './components/Memo';
+
+import {
+  isValidStudy,
+  isValidMemo
+} from './utils/validation';
+
 import './App.css';
 
 const plannerFacade = new PlannerFacade(db);
@@ -34,10 +44,13 @@ function App() {
   const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setAuthLoading(false);
-    });
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      (currentUser) => {
+        setUser(currentUser);
+        setAuthLoading(false);
+      }
+    );
 
     return unsubscribe;
   }, []);
@@ -62,7 +75,6 @@ function App() {
 
   return (
     <div className="container">
-
       <div className="top-menu">
         {user ? (
           <>
@@ -101,12 +113,12 @@ function App() {
         <section className="login-section">
           <h2>Welcome to My Study Planner</h2>
           <p>나만의 학습 계획과 다이어리를 작성해 보세요.</p>
+
           <button onClick={login}>
             Google 계정으로 로그인
           </button>
         </section>
       )}
-
     </div>
   );
 }
@@ -139,17 +151,21 @@ function Planner({ user, today, todayDate }) {
   useEffect(() => {
     const studyObserver = new StudyObserver();
 
-    const unsubscribeList = studyObserver.subscribe((data) => {
-      setStudies(data);
-    });
+    const unsubscribeList = studyObserver.subscribe(
+      (data) => {
+        setStudies(data);
+      }
+    );
 
-    const unsubscribeProgress = studyObserver.subscribe((data) => {
-      const completed = data.filter(
-        (study) => study.completed === true
-      );
+    const unsubscribeProgress = studyObserver.subscribe(
+      (data) => {
+        const completed = data.filter(
+          (study) => study.completed === true
+        );
 
-      setCompletedStudies(completed);
-    });
+        setCompletedStudies(completed);
+      }
+    );
 
     const unsubscribeFirebase = plannerFacade.watchStudies(
       user.uid,
@@ -228,7 +244,7 @@ function Planner({ user, today, todayDate }) {
   }
 
   async function addStudyPlan() {
-    if (!subject.trim() || !content.trim() || !date) {
+    if (!isValidStudy(subject, content, date)) {
       alert('모든 항목을 입력해 주세요!');
       return;
     }
@@ -242,7 +258,9 @@ function Planner({ user, today, todayDate }) {
         date: date
       });
 
-      const [newYear, newMonth] = date.split('-').map(Number);
+      const [newYear, newMonth] = date
+        .split('-')
+        .map(Number);
 
       setYear(newYear);
       setMonth(newMonth - 1);
@@ -271,7 +289,6 @@ function Planner({ user, today, todayDate }) {
 
     try {
       await plannerFacade.deleteStudy(user.uid, id);
-
       alert('학습 계획이 삭제되었습니다!');
     } catch (error) {
       console.error(error);
@@ -293,7 +310,7 @@ function Planner({ user, today, todayDate }) {
   }
 
   async function saveMemo() {
-    if (!memo.trim()) {
+    if (!isValidMemo(memo)) {
       alert('메모 내용을 입력해 주세요!');
       return;
     }
@@ -344,7 +361,6 @@ function Planner({ user, today, todayDate }) {
       <TodayHeader today={today} />
 
       <div className="dashboard">
-
         <Calendar
           year={year}
           month={month}
@@ -368,7 +384,6 @@ function Planner({ user, today, todayDate }) {
           loading={loading}
           loadError={loadError}
         />
-
       </div>
 
       <StudyForm
