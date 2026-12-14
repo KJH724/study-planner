@@ -5,10 +5,7 @@ import {
   onAuthStateChanged
 } from 'firebase/auth';
 import {
-  addDoc,
-  collection,
   deleteDoc,
-  updateDoc,
   setDoc,
   doc
 } from 'firebase/firestore';
@@ -25,11 +22,21 @@ import {
   ProgressCalculator
 } from './patterns/ProgressStrategy';
 import { StudyStateContext } from './patterns/StudyState';
+import {
+  StudyReceiver,
+  AddStudyCommand,
+  DeleteStudyCommand,
+  ToggleStudyCommand,
+  CommandInvoker
+} from './patterns/StudyCommand';
 import './App.css';
 
 const studyCreator = new StudyCreator();
 const memoCreator = new MemoCreator();
 const adapter = new FirestoreAdapter(db);
+
+const receiver = new StudyReceiver(db);
+const invoker = new CommandInvoker();
 
 const dailyCalculator = new ProgressCalculator(
   new DailyStrategy()
@@ -310,10 +317,13 @@ function Planner({ user, today, todayDate }) {
         date: date
       });
 
-      await addDoc(
-        collection(db, 'users', user.uid, 'studies'),
+      const command = new AddStudyCommand(
+        receiver,
+        user.uid,
         study
       );
+
+      await invoker.execute(command);
 
       const [newYear, newMonth] = date.split('-').map(Number);
 
@@ -343,9 +353,13 @@ function Planner({ user, today, todayDate }) {
     }
 
     try {
-      await deleteDoc(
-        doc(db, 'users', user.uid, 'studies', id)
+      const command = new DeleteStudyCommand(
+        receiver,
+        user.uid,
+        id
       );
+
+      await invoker.execute(command);
 
       alert('학습 계획이 삭제되었습니다!');
     } catch (error) {
@@ -356,16 +370,14 @@ function Planner({ user, today, todayDate }) {
 
   async function toggleCompleted(id, completed) {
     try {
-      const context = new StudyStateContext(completed);
-
-      context.toggle();
-
-      await updateDoc(
-        doc(db, 'users', user.uid, 'studies', id),
-        {
-          completed: context.getCompleted()
-        }
+      const command = new ToggleStudyCommand(
+        receiver,
+        user.uid,
+        id,
+        completed
       );
+
+      await invoker.execute(command);
     } catch (error) {
       console.error(error);
       alert('완료 상태 변경에 실패했습니다.');
